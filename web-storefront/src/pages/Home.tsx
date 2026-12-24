@@ -398,17 +398,53 @@ export default function Home() {
             ))}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="rounded-3xl border border-[#2a2b2f] bg-[#131315] p-10 text-center">
-            <div className="font-mono-hud text-xs text-[#ff4f1f] mb-2">STOREFRONT READY</div>
-            <p className="text-sm text-[#9b978e] max-w-md mx-auto">
-              Connect MongoDB (`DB_URL`) and add products in Admin Panel to populate the live lineup, or browse categories.
-            </p>
-            <Link
-              to="/categories"
-              className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#ff4f1f] px-6 py-2.5 font-mono-hud text-xs font-bold text-[#0a0a0b]"
-            >
-              EXPLORE CATEGORIES <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              { name: 'PRIMEX APEX RTX 4080 RIG', cat: 'CUSTOM PC', price: 189999, tag: 'NEW', img: '/images/hero-rig.jpg', to: `/category/all?condition=${condition}` },
+              { name: 'RTX 4070 TI SUPER OC', cat: 'GPU', price: 74999, tag: 'HOT DEAL', img: '/images/gpu-flagship.jpg', to: `/category/GPU?condition=${condition}` },
+              { name: 'RYZEN 7 7800X3D CORE', cat: 'PROCESSOR', price: 38999, tag: 'NEW', img: '/images/exploded-hardware.jpg', to: `/category/Processor?condition=${condition}` },
+              { name: 'RTX 3080 FOUNDERS BENCHED', cat: 'GPU', price: 42999, tag: 'REFURB', img: '/images/gpu-flagship.jpg', to: `/category/GPU?condition=refurbished` },
+              { name: 'WORKSTATION PRO X16', cat: 'CUSTOM PC', price: 224999, tag: 'NEW', img: '/images/hero-rig.jpg', to: `/category/all?condition=${condition}` },
+              { name: 'Z790 CARBON + 64GB DDR5', cat: 'MOTHERBOARD', price: 54999, tag: 'NEW', img: '/images/exploded-hardware.jpg', to: `/category/Motherboard?condition=${condition}` },
+              { name: 'RX 7900 XTX 24GB', cat: 'GPU', price: 82999, tag: 'REFURB', img: '/images/gpu-flagship.jpg', to: `/category/GPU?condition=refurbished` },
+              { name: 'CREATOR MINI ITX RIG', cat: 'CUSTOM PC', price: 134999, tag: 'NEW', img: '/images/hero-rig.jpg', to: `/category/all?condition=${condition}` },
+            ].map((item) => (
+              <Link
+                key={item.name}
+                to={item.to}
+                className="group flex flex-col rounded-2xl border border-[#2a2b2f] bg-[#131315] p-4 transition duration-200 hover:border-[#ff4f1f]"
+              >
+                <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-[#2a2b2f]/80 bg-dot-matrix flex items-center justify-center mb-4">
+                  <span
+                    className={`absolute left-3 top-3 z-10 rounded-full px-2.5 py-0.5 font-mono-hud text-[9px] font-bold ${
+                      item.tag === 'HOT DEAL'
+                        ? 'bg-[#ff4f1f] text-[#0a0a0b]'
+                        : 'border border-[#3d3e43] bg-[#0a0a0b]/80 text-[#ece8df]'
+                    }`}
+                  >
+                    {item.tag}
+                  </span>
+                  <img
+                    src={item.img}
+                    alt={item.name}
+                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                  />
+                </div>
+                <div className="font-mono-hud text-[10px] text-[#9b978e]">{item.cat}</div>
+                <h3 className="mt-1 font-display text-base font-bold uppercase leading-snug text-[#ece8df] line-clamp-2 group-hover:text-[#ff4f1f] transition">
+                  {item.name}
+                </h3>
+                <div className="mt-auto pt-4 flex items-center justify-between gap-2 border-t border-[#2a2b2f]/60">
+                  <div>
+                    <div className="font-mono text-sm font-bold text-[#ece8df]">{formatINR(item.price)}</div>
+                    <div className="font-mono-hud text-[9px] text-[#5c5a55]">BENCH TESTED</div>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#3d3e43] bg-[#0a0a0b] px-3.5 py-1.5 font-mono-hud text-[10px] text-[#ece8df] group-hover:border-[#ff4f1f] group-hover:bg-[#ff4f1f] group-hover:text-[#0a0a0b] transition">
+                    BUY <ArrowUpRight className="h-3 w-3" />
+                  </span>
+                </div>
+              </Link>
+            ))}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
