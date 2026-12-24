@@ -1,0 +1,172 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-glow: var(--primary-glow);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-surface: var(--surface);
+  --color-bone: var(--bone);
+  --font-display: "Syne", "Archivo", system-ui, sans-serif;
+  --font-sans: "Archivo", system-ui, sans-serif;
+  --font-mono: "Martian Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-serif: "Instrument Serif", Georgia, serif;
+}
+
+:root {
+  --radius: 0.75rem;
+  --background: #0a0a0b;
+  --foreground: #ece8df;
+  --surface: #131315;
+  --card: #131315;
+  --card-foreground: #ece8df;
+  --popover: #131315;
+  --popover-foreground: #ece8df;
+  --primary: #ff4f1f;
+  --primary-foreground: #0a0a0b;
+  --primary-glow: #b8360f;
+  --secondary: #1b1c1f;
+  --secondary-foreground: #ece8df;
+  --muted: #1b1c1f;
+  --muted-foreground: #9b978e;
+  --accent: #ff4f1f;
+  --accent-foreground: #0a0a0b;
+  --destructive: #ef4444;
+  --destructive-foreground: #ece8df;
+  --border: #2a2b2f;
+  --input: #131315;
+  --ring: #ff4f1f;
+  --bone: #ece8df;
+
+  --gradient-hero: radial-gradient(circle at 50% 42%, rgba(184, 54, 15, 0.34), rgba(10, 10, 11, 0.96) 62%), #0a0a0b;
+  --gradient-primary: linear-gradient(135deg, #ff4f1f, #ff6b3d);
+  --shadow-glow: 0 0 36px -8px rgba(255, 79, 31, 0.45);
+  --shadow-card: 0 18px 40px -16px rgba(0, 0, 0, 0.75);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  html, body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-weight: 400;
+    overflow-x: hidden;
+    max-width: 100vw;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+  }
+}
+
+.font-mono-hud {
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.bg-dot-matrix {
+  background-color: #0e0e10;
+  background-image: radial-gradient(rgba(236, 232, 223, 0.11) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.bg-grid-hud {
+  background-color: #0a0a0b;
+  background-image:
+    linear-gradient(to right, rgba(42, 43, 47, 0.35) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(42, 43, 47, 0.35) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+.section-bone {
+  background-color: #ece8df;
+  color: #0a0a0b;
+}
+
+.viewfinder-card {
+  position: relative;
+}
+.viewfinder-card::before,
+.viewfinder-card::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+  z-index: 15;
+}
+.viewfinder-card::before {
+  top: 14px;
+  left: 14px;
+  border-top: 1.5px solid rgba(236, 232, 223, 0.5);
+  border-left: 1.5px solid rgba(236, 232, 223, 0.5);
+}
+.viewfinder-card::after {
+  bottom: 14px;
+  right: 14px;
+  border-bottom: 1.5px solid rgba(236, 232, 223, 0.5);
+  border-right: 1.5px solid rgba(236, 232, 223, 0.5);
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-slide-down {
+  animation: slideDown 0.2s ease-out;
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.85); }
+}
+
+.animate-pulse-dot {
+  animation: pulseDot 2.2s ease-in-out infinite;
+}
+
+@layer utilities {
+  .hide-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
