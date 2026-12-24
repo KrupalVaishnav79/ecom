@@ -1,15 +1,46 @@
 import { Link } from 'react-router-dom';
 import { useState, useEffect, Fragment } from 'react';
-import { Cpu, Fan, CircuitBoard, MemoryStick, HardDrive, MonitorSmartphone, Power, Box, Monitor, Keyboard, Headphones, Laptop, ChevronDown, ChevronRight, CheckSquare, Square, X, Filter, Package, Star, ShoppingCart, Zap, RefreshCw } from 'lucide-react';
+import {
+  Cpu,
+  Fan,
+  CircuitBoard,
+  MemoryStick,
+  HardDrive,
+  MonitorSmartphone,
+  Power,
+  Box,
+  Monitor,
+  Keyboard,
+  Headphones,
+  Laptop,
+  ChevronDown,
+  ChevronRight,
+  CheckSquare,
+  Square,
+  X,
+  Filter,
+  Package,
+  Star,
+  ArrowUpRight,
+} from 'lucide-react';
 import api from '@/lib/api';
 import { useCart, formatINR } from '@/lib/cart';
 import { getImageUrl } from '@/lib/utils';
 import type { Product } from '@/types';
 
 const catIcons: Record<string, React.ComponentType<{ className?: string }>> = {
-  Processor: Cpu, 'CPU Cooler': Fan, Motherboard: CircuitBoard, RAM: MemoryStick,
-  GPU: MonitorSmartphone, Storage: HardDrive, PSU: Power, Case: Box,
-  Monitor: Monitor, Peripherals: Keyboard, Accessories: Headphones, Laptop: Laptop,
+  Processor: Cpu,
+  'CPU Cooler': Fan,
+  Motherboard: CircuitBoard,
+  RAM: MemoryStick,
+  GPU: MonitorSmartphone,
+  Storage: HardDrive,
+  PSU: Power,
+  Case: Box,
+  Monitor: Monitor,
+  Peripherals: Keyboard,
+  Accessories: Headphones,
+  Laptop: Laptop,
 };
 
 type CatNode = { _id: string; name: string; description?: string; image?: string; parent?: { _id: string; name: string } | null };
@@ -19,24 +50,27 @@ export default function AllCategories() {
   const [products, setProducts] = useState<Product[]>([]);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [loading, setLoading] = useState(true);
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
   const [condition, setCondition] = useState(() => localStorage.getItem('primex_condition') || 'refurbished');
-  const { add } = useCart();
+  const { add, open: openCart } = useCart();
   const [visibleCount, setVisibleCount] = useState(16);
 
   useEffect(() => {
     Promise.all([
       api.get('/categories', { params: { condition } }).then(({ data }) => setCategories(Array.isArray(data) ? data : [])).catch(() => {}),
       api.get('/products').then(({ data }) => setProducts(Array.isArray(data) ? data : [])).catch(() => {}),
-    ]).finally(() => setLoading(false));
+    ]);
   }, [condition]);
 
   const mainCats = categories.filter((c) => !c.parent);
   const getSubs = (pid: string) => categories.filter((c) => c.parent?._id === pid);
 
   const toggleSelect = (id: string) => {
-    setSelectedIds((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+    setSelectedIds((prev) => {
+      const n = new Set(prev);
+      n.has(id) ? n.delete(id) : n.add(id);
+      return n;
+    });
   };
 
   const toggleSelectAll = () => {
@@ -48,8 +82,6 @@ export default function AllCategories() {
   const selectedCats = categories.filter((c) => selectedIds.has(c._id));
   const selectedNames = new Set(selectedCats.map((c) => c.name));
 
-  const filteredCats = mainCats;
-
   const filteredProducts = products.filter((p) => {
     if (selectedIds.size === 0) return false;
     return selectedNames.has(p.category) || selectedNames.has(p.subCategory || '');
@@ -57,55 +89,89 @@ export default function AllCategories() {
 
   const visibleProducts = filteredProducts.slice(0, visibleCount);
 
-  const handleAdd = (p: Product) => { add(p); setAddedIds((prev) => new Set(prev).add(p._id)); setTimeout(() => setAddedIds((prev) => { const n = new Set(prev); n.delete(p._id); return n; }), 1500); };
+  const handleAdd = (p: Product) => {
+    add(p);
+    openCart();
+    setAddedIds((prev) => new Set(prev).add(p._id));
+    setTimeout(() => setAddedIds((prev) => { const n = new Set(prev); n.delete(p._id); return n; }), 1500);
+  };
 
   return (
-    <div>
-      <div className="border-b border-border bg-surface/50">
-        <div className="container mx-auto px-4 py-8">
-          <h1 className="font-display text-3xl font-black">All Categories</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{mainCats.length} main · {categories.length - mainCats.length} sub · {products.length} products</p>
-          <div className="mt-3 flex gap-2 sm:gap-4">
-            <button onClick={() => { setCondition('new'); localStorage.setItem('primex_condition', 'new'); }} className={`flex-1 rounded-full px-3 sm:px-6 py-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition ${condition === 'new' ? 'bg-primary text-primary-foreground shadow-[var(--shadow-glow)]' : 'border border-border text-muted-foreground hover:border-primary'}`}><Zap className="h-4 w-4 inline -mt-0.5" /> New</button>
-            <button onClick={() => { setCondition('refurbished'); localStorage.setItem('primex_condition', 'refurbished'); }} className={`flex-1 rounded-full px-3 sm:px-6 py-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition ${condition === 'refurbished' ? 'bg-amber-500 text-white shadow-[var(--shadow-glow)]' : 'border border-border text-muted-foreground hover:border-primary'}`}><RefreshCw className="h-4 w-4 inline -mt-0.5" /> Refurbished</button>
-          </div>
+    <div className="mx-auto max-w-[1380px] px-3 sm:px-6 py-8">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#2a2b2f] pb-6 mb-8">
+        <div>
+          <div className="font-mono-hud text-xs text-[#ff4f1f] mb-2">( DIRECTORY )</div>
+          <h1 className="font-display text-3xl sm:text-5xl font-extrabold uppercase text-[#ece8df]">
+            ALL CATEGORIES
+          </h1>
+          <p className="font-mono-hud text-[11px] text-[#9b978e] mt-1">
+            {mainCats.length} MAIN · {categories.length - mainCats.length} SUB · {products.length} PRODUCTS
+          </p>
+        </div>
+
+        <div className="flex items-center rounded-full border border-[#2a2b2f] bg-[#131315] p-1">
+          {(['new', 'refurbished'] as const).map((c) => (
+            <button
+              key={c}
+              onClick={() => {
+                setCondition(c);
+                localStorage.setItem('primex_condition', c);
+              }}
+              className={`rounded-full px-5 py-2 font-mono-hud text-[11px] font-bold transition ${
+                condition === c ? 'bg-[#ff4f1f] text-[#0a0a0b]' : 'text-[#9b978e] hover:text-[#ece8df]'
+              }`}
+            >
+              {c.toUpperCase()}
+            </button>
+          ))}
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-6">
-
-        {/* Selection Bar */}
-        {selectedIds.size > 0 && (
-          <div className="mb-4 rounded-xl border border-primary/40 bg-primary/5 p-3 flex items-center gap-3 flex-wrap">
-            <Filter className="h-4 w-4 text-primary shrink-0" />
-            <span className="text-xs font-bold text-primary">{selectedIds.size} selected · {filteredProducts.length} products</span>
-            <div className="flex-1 flex gap-1.5 flex-wrap">
-              {selectedCats.map((c) => (
-                <span key={c._id} className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
-                  {c.parent ? `${c.parent.name} > ` : ''}{c.name}
-                  <button onClick={() => toggleSelect(c._id)} className="hover:text-destructive"><X className="h-3 w-3" /></button>
-                </span>
-              ))}
-            </div>
-            <button onClick={clearSelection} className="text-xs text-muted-foreground hover:text-destructive shrink-0">Clear all</button>
+      {selectedIds.size > 0 && (
+        <div className="mb-6 rounded-2xl border border-[#ff4f1f]/40 bg-[#ff4f1f]/5 p-4 flex items-center gap-3 flex-wrap">
+          <Filter className="h-4 w-4 text-[#ff4f1f] shrink-0" />
+          <span className="font-mono-hud text-[11px] text-[#ff4f1f]">
+            {selectedIds.size} SELECTED · {filteredProducts.length} PRODUCTS
+          </span>
+          <div className="flex-1 flex gap-1.5 flex-wrap">
+            {selectedCats.map((c) => (
+              <span
+                key={c._id}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#2a2b2f] bg-[#131315] px-3 py-1 font-mono-hud text-[10px] text-[#ece8df]"
+              >
+                {c.parent ? `${c.parent.name} > ` : ''}
+                {c.name}
+                <button onClick={() => toggleSelect(c._id)} className="hover:text-[#ff4f1f]">
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            ))}
           </div>
-        )}
+          <button onClick={clearSelection} className="font-mono-hud text-[10px] text-[#9b978e] hover:text-[#ff4f1f]">
+            CLEAR ALL
+          </button>
+        </div>
+      )}
 
-        {/* Category Table */}
-        <div className="mb-8 overflow-x-auto rounded-xl border border-border">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-border bg-surface/50">
-                <th className="w-10 px-4 py-3" />
-                <th className="px-0 py-3 text-left text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Category</th>
-                <th className="px-4 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-muted-foreground w-20">Subs</th>
-                <th className="px-4 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-muted-foreground w-24">Browse</th>
+      <div className="mb-6 overflow-x-auto rounded-2xl border border-[#2a2b2f] bg-[#131315]">
+        <table className="w-full">
+          <thead>
+            <tr className="border-b border-[#2a2b2f] bg-[#0a0a0b]/60">
+              <th className="w-12 px-4 py-3.5" />
+              <th className="px-0 py-3.5 text-left font-mono-hud text-[10px] text-[#9b978e]">CATEGORY</th>
+              <th className="px-4 py-3.5 text-center font-mono-hud text-[10px] text-[#9b978e] w-20">SUBS</th>
+              <th className="px-4 py-3.5 text-center font-mono-hud text-[10px] text-[#9b978e] w-28">BROWSE</th>
+            </tr>
+          </thead>
+          <tbody>
+            {mainCats.length === 0 ? (
+              <tr>
+                <td colSpan={4} className="px-4 py-12 text-center font-mono-hud text-xs text-[#9b978e]">
+                  NO CATEGORIES FOUND
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {filteredCats.length === 0 ? (
-                <tr><td colSpan={4} className="px-4 py-12 text-center text-sm text-muted-foreground">No categories found</td></tr>
-              ) : filteredCats.map((cat) => {
+            ) : (
+              mainCats.map((cat) => {
                 const subs = getSubs(cat._id);
                 const isExpanded = expanded[cat._id];
                 const isSelected = selectedIds.has(cat._id);
@@ -113,131 +179,170 @@ export default function AllCategories() {
 
                 return (
                   <Fragment key={cat._id}>
-                    <tr key={cat._id} className={`border-b border-border/50 transition ${isSelected ? 'bg-primary/5' : 'hover:bg-surface/30'}`}>
-                      <td className="px-4 py-3">
+                    <tr className={`border-b border-[#2a2b2f]/60 transition ${isSelected ? 'bg-[#ff4f1f]/5' : 'hover:bg-[#1b1c1f]/60'}`}>
+                      <td className="px-4 py-3.5">
                         <button onClick={() => toggleSelect(cat._id)} className="rounded p-0.5">
-                          {isSelected ? <CheckSquare className="h-4 w-4 text-primary" /> : <Square className="h-4 w-4 text-muted-foreground" />}
+                          {isSelected ? <CheckSquare className="h-4 w-4 text-[#ff4f1f]" /> : <Square className="h-4 w-4 text-[#5c5a55]" />}
                         </button>
                       </td>
-                      <td className="px-0 py-3">
+                      <td className="px-0 py-3.5">
                         <div className="flex items-center gap-3">
-                          <button onClick={() => setExpanded({ ...expanded, [cat._id]: !isExpanded })} className="rounded p-0.5 text-muted-foreground hover:text-foreground">
-                            {subs.length > 0 ? (isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />) : <span className="w-4 inline-block" />}
+                          <button
+                            onClick={() => setExpanded({ ...expanded, [cat._id]: !isExpanded })}
+                            className="rounded p-0.5 text-[#9b978e] hover:text-[#ece8df]"
+                          >
+                            {subs.length > 0 ? (
+                              isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />
+                            ) : (
+                              <span className="w-4 inline-block" />
+                            )}
                           </button>
-                          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                            <Icon className="h-5 w-5" />
+                          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#2a2b2f] bg-dot-matrix text-[#ff4f1f]">
+                            <Icon className="h-4 w-4" />
                           </div>
                           <div>
-                            <span className="text-sm font-bold">{cat.name}</span>
-                            {cat.description && <p className="text-[11px] text-muted-foreground truncate max-w-48">{cat.description}</p>}
+                            <span className="font-display text-sm font-bold uppercase text-[#ece8df]">{cat.name}</span>
+                            {cat.description && <p className="text-xs text-[#9b978e] truncate max-w-64">{cat.description}</p>}
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-center">
-                        <span className="text-xs text-muted-foreground">{subs.length}</span>
-                      </td>
-                      <td className="px-4 py-3 text-center">
-                        <Link to={`/category/${encodeURIComponent(cat.name)}`} className="rounded-lg bg-primary/10 px-3 py-1 text-[11px] font-bold text-primary hover:bg-primary hover:text-primary-foreground transition">
-                          View All
+                      <td className="px-4 py-3.5 text-center font-mono text-xs text-[#9b978e]">{subs.length}</td>
+                      <td className="px-4 py-3.5 text-center">
+                        <Link
+                          to={`/category/${encodeURIComponent(cat.name)}?condition=${condition}`}
+                          className="inline-flex items-center gap-1 rounded-full border border-[#3d3e43] px-3.5 py-1 font-mono-hud text-[10px] text-[#ece8df] hover:border-[#ff4f1f] hover:bg-[#ff4f1f] hover:text-[#0a0a0b] transition"
+                        >
+                          OPEN <ArrowUpRight className="h-3 w-3" />
                         </Link>
                       </td>
                     </tr>
 
-                    {isExpanded && subs.map((sub) => {
-                      const subSelected = selectedIds.has(sub._id);
-                      return (
-                        <tr key={sub._id} className={`border-b border-border/30 transition ${subSelected ? 'bg-primary/5' : 'hover:bg-surface/20'}`}>
-                          <td className="px-4 py-2.5">
-                            <button onClick={() => toggleSelect(sub._id)} className="rounded p-0.5 ml-6">
-                              {subSelected ? <CheckSquare className="h-4 w-4 text-primary" /> : <Square className="h-4 w-4 text-muted-foreground" />}
-                            </button>
-                          </td>
-                          <td className="px-0 py-2.5">
-                            <div className="flex items-center gap-3 ml-4">
-                              <span className="border-l-2 border-primary/30 pl-3 inline-block w-4" />
-                              <span className="text-sm">{sub.name}</span>
-                            </div>
-                          </td>
-                          <td className="px-4 py-2.5 text-center">
-                            <span className="text-[10px] text-muted-foreground">—</span>
-                          </td>
-                          <td className="px-4 py-2.5 text-center">
-                            <Link to={`/category/${encodeURIComponent(cat.name)}?sub=${encodeURIComponent(sub.name)}`} className="rounded-lg border border-border px-3 py-1 text-[11px] font-semibold text-muted-foreground hover:border-primary hover:text-primary transition">
-                              View
-                            </Link>
-                          </td>
-                        </tr>
-                      );
-                    })}
+                    {isExpanded &&
+                      subs.map((sub) => {
+                        const subSelected = selectedIds.has(sub._id);
+                        return (
+                          <tr key={sub._id} className={`border-b border-[#2a2b2f]/40 ${subSelected ? 'bg-[#ff4f1f]/5' : 'hover:bg-[#1b1c1f]/40'}`}>
+                            <td className="px-4 py-2.5">
+                              <button onClick={() => toggleSelect(sub._id)} className="rounded p-0.5 ml-6">
+                                {subSelected ? <CheckSquare className="h-4 w-4 text-[#ff4f1f]" /> : <Square className="h-4 w-4 text-[#5c5a55]" />}
+                              </button>
+                            </td>
+                            <td className="px-0 py-2.5">
+                              <div className="flex items-center gap-3 ml-4">
+                                <span className="border-l border-[#ff4f1f]/40 pl-3 inline-block w-4" />
+                                <span className="text-sm text-[#ece8df]/90">{sub.name}</span>
+                              </div>
+                            </td>
+                            <td className="px-4 py-2.5 text-center text-xs text-[#5c5a55]">—</td>
+                            <td className="px-4 py-2.5 text-center">
+                              <Link
+                                to={`/category/${encodeURIComponent(cat.name)}?sub=${encodeURIComponent(sub.name)}`}
+                                className="rounded-full border border-[#2a2b2f] px-3 py-1 font-mono-hud text-[10px] text-[#9b978e] hover:border-[#ff4f1f] hover:text-[#ff4f1f] transition"
+                              >
+                                VIEW
+                              </Link>
+                            </td>
+                          </tr>
+                        );
+                      })}
                   </Fragment>
                 );
-              })}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="flex items-center gap-2 mb-4">
-          <button onClick={toggleSelectAll} className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-primary">
-            {selectedIds.size === categories.length ? <CheckSquare className="h-4 w-4 text-primary" /> : <Square className="h-4 w-4" />}
-            {selectedIds.size === categories.length ? 'Deselect All' : 'Select All'}
-          </button>
-          <span className="text-xs text-muted-foreground">{selectedIds.size}/{categories.length} selected</span>
-        </div>
-
-        {/* Filtered Products */}
-        {selectedIds.size > 0 && (
-          <div>
-            <h2 className="font-display text-xl font-black mb-4">
-              Products ({filteredProducts.length})
-              {selectedCats.length > 0 && <span className="ml-2 text-sm font-normal text-muted-foreground">in {selectedCats.map(c => c.parent ? `${c.parent.name} > ${c.name}` : c.name).join(', ')}</span>}
-            </h2>
-            {filteredProducts.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border py-16 text-center">
-                <Package className="h-12 w-12 text-muted-foreground/30" />
-                <p className="mt-3 text-sm text-muted-foreground">No products found in selected categories.</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-                {visibleProducts.map((p) => {
-                  const Icon2 = catIcons[p.category] || Package;
-                  const added = addedIds.has(p._id);
-                  return (
-                    <Link key={p._id} to={`/product/${p._id}`} className="group flex flex-col rounded-xl border border-border bg-card p-3 transition hover:-translate-y-1 hover:border-primary hover:shadow-[var(--shadow-glow)]">
-                      <div className="flex h-28 items-center justify-center rounded-lg bg-gradient-to-br from-surface to-background mb-2 overflow-hidden">
-                        {p.images?.[0] ? <img src={getImageUrl(p.images[0])} alt={p.name} className="h-full w-full object-cover" /> : <div className="text-primary/40"><Icon2 className="h-12 w-12" /></div>}
-                      </div>
-                      <div className="text-[9px] font-bold uppercase tracking-widest text-primary">{p.category}</div>
-                      {p.subCategory && <div className="text-[9px] text-muted-foreground">{p.subCategory}</div>}
-                      <h3 className="mt-0.5 line-clamp-2 text-xs font-bold leading-snug group-hover:text-primary transition">{p.name}</h3>
-                      {p.averageRating > 0 && <div className="mt-1 flex items-center gap-1 text-[10px] text-muted-foreground"><Star className="h-3 w-3 fill-yellow-500 text-yellow-500" /> {p.averageRating.toFixed(1)}</div>}
-                      <div className="mt-auto flex items-center justify-between pt-2">
-                        <div>
-                          {p.salePrice && p.salePrice > 0 ? (
-                            <div className="flex items-baseline gap-1.5 flex-wrap">
-                              <div className="font-display text-base font-black text-primary">{formatINR(p.salePrice)}</div>
-                              <div className="font-display text-base font-black text-destructive line-through">{formatINR(p.price)}</div>
-                            </div>
-                          ) : (
-                            <div className="font-display text-base font-black text-primary">{formatINR(p.price)}</div>
-                          )}
-                        </div>
-                        <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleAdd(p); }} className={`flex h-8 w-8 items-center justify-center rounded-full transition ${added ? 'bg-primary text-primary-foreground' : 'bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground'}`}><ShoppingCart className="h-3.5 w-3.5" /></button>
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
+              })
             )}
-            {visibleCount < filteredProducts.length && (
-              <div className="mt-8 flex justify-center">
-                <button onClick={() => setVisibleCount((c) => c + 16)} className="rounded-xl border border-primary bg-primary/10 px-8 py-3 text-sm font-bold uppercase tracking-wider text-primary transition hover:bg-primary hover:text-primary-foreground hover:shadow-[var(--shadow-glow)]">
-                  Load More ({filteredProducts.length - visibleCount} left)
-                </button>
-              </div>
-            )}
-          </div>
-        )}
+          </tbody>
+        </table>
       </div>
+
+      <div className="flex items-center gap-3 mb-8">
+        <button
+          onClick={toggleSelectAll}
+          className="inline-flex items-center gap-2 font-mono-hud text-[11px] text-[#9b978e] hover:text-[#ff4f1f]"
+        >
+          {selectedIds.size === categories.length ? <CheckSquare className="h-4 w-4 text-[#ff4f1f]" /> : <Square className="h-4 w-4" />}
+          {selectedIds.size === categories.length ? 'DESELECT ALL' : 'SELECT ALL'}
+        </button>
+        <span className="font-mono text-xs text-[#5c5a55]">
+          {selectedIds.size}/{categories.length}
+        </span>
+      </div>
+
+      {selectedIds.size > 0 && (
+        <div>
+          <h2 className="font-display text-2xl font-extrabold uppercase text-[#ece8df] mb-4">
+            MATCHING HARDWARE ({filteredProducts.length})
+          </h2>
+          {filteredProducts.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-[#2a2b2f] py-16 text-center">
+              <Package className="h-12 w-12 text-[#3d3e43]" />
+              <p className="mt-3 text-sm text-[#9b978e]">No products found in selected categories.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {visibleProducts.map((p) => {
+                const Icon2 = catIcons[p.category] || Package;
+                const added = addedIds.has(p._id);
+                const eff = p.salePrice && p.salePrice > 0 ? p.salePrice : p.price;
+                return (
+                  <Link
+                    key={p._id}
+                    to={`/product/${p._id}`}
+                    className="group flex flex-col rounded-2xl border border-[#2a2b2f] bg-[#131315] p-4 transition hover:border-[#ff4f1f]"
+                  >
+                    <div className="aspect-square flex items-center justify-center rounded-xl border border-[#2a2b2f] bg-dot-matrix mb-3 overflow-hidden">
+                      {p.images?.[0] ? (
+                        <img src={getImageUrl(p.images[0])} alt={p.name} className="h-full w-full object-cover" />
+                      ) : (
+                        <Icon2 className="h-12 w-12 text-[#3d3e43]" />
+                      )}
+                    </div>
+                    <div className="font-mono-hud text-[10px] text-[#9b978e]">{p.category}</div>
+                    <h3 className="mt-1 line-clamp-2 font-display text-sm font-bold uppercase text-[#ece8df] group-hover:text-[#ff4f1f] transition">
+                      {p.name}
+                    </h3>
+                    {p.averageRating > 0 && (
+                      <div className="mt-1 flex items-center gap-1 font-mono text-[10px] text-[#9b978e]">
+                        <Star className="h-3 w-3 fill-[#ff4f1f] text-[#ff4f1f]" /> {p.averageRating.toFixed(1)}
+                      </div>
+                    )}
+                    <div className="mt-auto flex items-center justify-between pt-3 border-t border-[#2a2b2f]/60">
+                      <div>
+                        <div className="font-mono text-sm font-bold text-[#ece8df]">{formatINR(eff)}</div>
+                        {p.salePrice && p.salePrice > 0 && (
+                          <div className="font-mono text-[10px] text-[#5c5a55] line-through">{formatINR(p.price)}</div>
+                        )}
+                      </div>
+                      <button
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          handleAdd(p);
+                        }}
+                        className={`rounded-full border px-3 py-1 font-mono-hud text-[10px] transition ${
+                          added
+                            ? 'border-[#ff4f1f] bg-[#ff4f1f] text-[#0a0a0b] font-bold'
+                            : 'border-[#3d3e43] text-[#ece8df] hover:border-[#ff4f1f] hover:bg-[#ff4f1f] hover:text-[#0a0a0b]'
+                        }`}
+                      >
+                        {added ? 'ADDED ✓' : 'BUY ↗'}
+                      </button>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+          {visibleCount < filteredProducts.length && (
+            <div className="mt-8 flex justify-center">
+              <button
+                onClick={() => setVisibleCount((c) => c + 16)}
+                className="rounded-full border border-[#3d3e43] bg-[#131315] px-8 py-3 font-mono-hud text-xs text-[#ece8df] hover:border-[#ff4f1f] transition"
+              >
+                LOAD MORE [{filteredProducts.length - visibleCount} LEFT]
+              </button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

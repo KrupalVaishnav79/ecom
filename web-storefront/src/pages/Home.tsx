@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import React, { useEffect, useState, useRef, useCallback } from 'react';
+import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import {
   Cpu,
   Fan,
@@ -42,20 +42,21 @@ const catIcons: Record<string, React.ComponentType<{ className?: string }>> = {
   Laptop: Laptop,
 };
 
-function CountdownCells({ endsAt }: { endsAt: string }) {
+function CountdownCells({ endsAt }: { endsAt?: string }) {
   const [now, setNow] = useState(new Date());
   useEffect(() => {
     const i = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(i);
   }, []);
 
-  const diff = Math.max(0, new Date(endsAt).getTime() - now.getTime());
+  const target = endsAt ? new Date(endsAt).getTime() : now.getTime() + 11 * 86400000 + 23 * 3600000 + 42 * 60000;
+  const diff = Math.max(0, target - now.getTime());
   const d = Math.floor(diff / 86400000);
   const h = Math.floor((diff % 86400000) / 3600000);
   const m = Math.floor((diff % 3600000) / 60000);
   const s = Math.floor((diff % 60000) / 1000);
 
-  if (diff <= 0) {
+  if (endsAt && diff <= 0) {
     return (
       <div className="inline-flex items-center rounded-full border border-red-500/40 bg-red-500/10 px-4 py-1.5 font-mono-hud text-xs text-red-400">
         DROP ENDED
@@ -80,6 +81,13 @@ function CountdownCells({ endsAt }: { endsAt: string }) {
   );
 }
 
+const DEFAULT_LOADOUT_SLOTS = [
+  { key: 'GPU', index: '01 GPU', fallbackName: 'RTX 4070 Ti Super', fallbackPrice: 74999, icon: MonitorSmartphone },
+  { key: 'Processor', index: '02 CPU', fallbackName: 'Ryzen 7 7800X3D', fallbackPrice: 38999, icon: Cpu },
+  { key: 'RAM', index: '03 MEMORY', fallbackName: '32GB DDR5 6000MHz', fallbackPrice: 10999, icon: MemoryStick },
+  { key: 'PSU', index: '04 POWER', fallbackName: '850W 80+ Gold Modular', fallbackPrice: 9499, icon: Power },
+];
+
 export default function Home() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
@@ -90,6 +98,12 @@ export default function Home() {
   const [visibleCount, setVisibleCount] = useState(8);
   const [banners, setBanners] = useState<string[]>([]);
   const [bannerIdx, setBannerIdx] = useState(0);
+  const [selectedLoadout, setSelectedLoadout] = useState<Record<string, number>>({
+    GPU: 0,
+    Processor: 0,
+    RAM: 0,
+    PSU: 0,
+  });
   const bannerTimer = useRef<ReturnType<typeof setInterval>>(undefined);
   const bannerLength = banners.length;
   const { add, open: openCart } = useCart();
@@ -144,56 +158,89 @@ export default function Home() {
     openCart();
   };
 
+  // Interactive Loadout Builder slots mapped to real products in each category
+  const loadoutSlots = useMemo(() => {
+    return DEFAULT_LOADOUT_SLOTS.map((slot) => {
+      const matches = products.filter(
+        (p) => p.category?.toLowerCase() === slot.key.toLowerCase() && p.stock > 0
+      );
+      const idx = selectedLoadout[slot.key] || 0;
+      const chosen = matches.length > 0 ? matches[idx % matches.length] : null;
+      const price = chosen ? (chosen.salePrice && chosen.salePrice > 0 ? chosen.salePrice : chosen.price) : slot.fallbackPrice;
+      return {
+        ...slot,
+        matches,
+        chosen,
+        displayName: chosen ? chosen.name : slot.fallbackName,
+        displayPrice: price,
+      };
+    });
+  }, [products, selectedLoadout]);
+
+  const loadoutTotal = loadoutSlots.reduce((sum, s) => sum + s.displayPrice, 0);
+  const loadoutDiscount = Math.round(loadoutTotal * 0.05);
+  const loadoutFinal = loadoutTotal - loadoutDiscount;
+
+  const handleAddLoadout = () => {
+    let addedAny = false;
+    loadoutSlots.forEach((s) => {
+      if (s.chosen) {
+        add(s.chosen);
+        addedAny = true;
+      }
+    });
+    if (addedAny) openCart();
+  };
+
   return (
     <div className="bg-[#0a0a0b] text-[#ece8df]">
       {/* ================= HERO SECTION ================= */}
-      <section className="px-3 sm:px-6 pt-2 pb-8">
+      <section className="px-3 sm:px-6 pt-2 pb-10">
         <div
-          className="relative mx-auto max-w-[1380px] overflow-hidden rounded-3xl border border-[#2a2b2f] bg-grid-hud"
-          style={{ backgroundImage: 'radial-gradient(circle at 50% 45%, rgba(184, 54, 15, 0.34), rgba(10, 10, 11, 0.92) 60%), linear-gradient(to right, rgba(42,43,47,0.28) 1px, transparent 1px), linear-gradient(to bottom, rgba(42,43,47,0.28) 1px, transparent 1px)', backgroundSize: '100% 100%, 64px 64px, 64px 64px' }}
+          className="relative mx-auto max-w-[1380px] overflow-hidden rounded-3xl border border-[#2a2b2f]"
+          style={{
+            backgroundImage:
+              'radial-gradient(circle at 50% 42%, rgba(184, 54, 15, 0.36), rgba(10, 10, 11, 0.94) 60%), linear-gradient(to right, rgba(42,43,47,0.28) 1px, transparent 1px), linear-gradient(to bottom, rgba(42,43,47,0.28) 1px, transparent 1px)',
+            backgroundSize: '100% 100%, 64px 64px, 64px 64px',
+          }}
         >
           {/* Top HUD Metadata Bar */}
           <div className="flex items-center justify-between border-b border-[#2a2b2f]/80 px-5 sm:px-8 py-4 font-mono-hud text-[10px] sm:text-[11px] text-[#9b978e]">
-            <span>(EST. 2019) · AHMEDABAD, IN</span>
+            <span>(EST. 2019) · PRIMEX INSTRUMENTS</span>
             <div className="flex items-center gap-4">
-              <span className="hidden sm:inline">(CUSTOM RIGS &amp; GPUS)</span>
+              <span className="hidden sm:inline">(SEASON 03 · INDIA)</span>
               <span className="text-[#ece8df]">X 0000 / Y 0000</span>
             </div>
           </div>
 
-          {/* Center Massive Backdrop Wordmark + Hardware Centerpiece */}
-          <div className="relative flex min-h-[420px] sm:min-h-[500px] flex-col items-center justify-center px-4 py-12 text-center">
+          {/* Center Massive Backdrop Wordmark + Studio Rig Render */}
+          <div className="relative flex min-h-[500px] sm:min-h-[600px] flex-col items-center justify-end px-4 pt-8 pb-10 text-center">
             <div
-              className="pointer-events-none select-none font-display text-[20vw] sm:text-[17vw] lg:text-[210px] font-extrabold leading-none tracking-tighter text-[#ece8df]/[0.07] uppercase"
+              className="pointer-events-none select-none absolute top-6 sm:top-4 inset-x-0 font-display text-[22vw] sm:text-[18vw] lg:text-[230px] font-extrabold leading-none tracking-tighter text-[#ece8df]/[0.07] uppercase text-center"
               aria-hidden="true"
             >
               PRIMEX
             </div>
 
-            {/* Centerpiece Logo / Featured Visual */}
-            <div className="relative z-10 -mt-12 sm:-mt-20 mb-6 flex flex-col items-center">
-              <div className="relative flex h-36 w-36 sm:h-48 sm:w-48 items-center justify-center rounded-full border border-[#ff4f1f]/40 bg-[#131315]/90 p-2 shadow-[0_0_80px_-10px_rgba(255,79,31,0.55)]">
-                <img
-                  src="/primex-logo.jpeg"
-                  alt="PrimeX Technologies"
-                  className="h-full w-full rounded-full object-cover"
-                />
-                <span className="absolute -top-2 -right-2 rounded-full bg-[#ff4f1f] px-2.5 py-0.5 font-mono-hud text-[9px] font-bold text-[#0a0a0b]">
-                  LIVE
-                </span>
-              </div>
+            {/* Floating Studio-Lit Hardware Centerpiece */}
+            <div className="relative z-10 w-full max-w-2xl mx-auto mb-4">
+              <img
+                src="/images/hero-rig.jpg"
+                alt="PrimeX Custom Precision Rig"
+                className="w-full h-56 sm:h-72 lg:h-80 object-contain drop-shadow-[0_30px_70px_rgba(255,79,31,0.3)] rounded-2xl"
+              />
             </div>
 
             {/* Bottom 3-Column Hero Controls */}
-            <div className="relative z-10 mt-4 grid w-full items-end gap-6 lg:grid-cols-12 px-2 sm:px-6">
+            <div className="relative z-10 w-full grid items-end gap-6 lg:grid-cols-12 px-2 sm:px-6 pt-2">
               {/* Bottom Left: Drop Indicator */}
               <div className="hidden lg:flex lg:col-span-3 items-center gap-3 text-left">
                 <a href="#hot-deals" className="group flex items-center gap-3">
                   <span className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#ff4f1f] font-mono text-xs font-bold text-[#ff4f1f] group-hover:bg-[#ff4f1f] group-hover:text-[#0a0a0b] transition">
-                    {String(featured.length || 1).padStart(2, '0')}
+                    07
                   </span>
                   <div>
-                    <div className="font-mono-hud text-[10px] text-[#ff4f1f]">HOT DEALS / DROPS</div>
+                    <div className="font-mono-hud text-[10px] text-[#ff4f1f]">DROP 07 / IGNITION</div>
                     <div className="font-mono-hud text-[11px] text-[#ece8df] group-hover:underline">LIVE NOW →</div>
                   </div>
                 </a>
@@ -202,12 +249,9 @@ export default function Home() {
               {/* Bottom Center: Main Headline + CTAs */}
               <div className="lg:col-span-6 flex flex-col items-center text-center">
                 <div className="font-mono-hud text-[11px] text-[#9b978e] mb-2">( PRECISION HARDWARE )</div>
-                <h1 className="font-display text-3xl sm:text-5xl lg:text-[54px] font-extrabold uppercase leading-[0.95] tracking-tight text-[#ece8df]">
-                  MACHINES FOR THE LONG GAME
+                <h1 className="font-display text-3xl sm:text-5xl lg:text-[52px] font-extrabold uppercase leading-[0.95] tracking-tight text-[#ece8df]">
+                  INSTRUMENTS FOR THE LONG GAME
                 </h1>
-                <p className="mt-3 max-w-lg text-sm sm:text-base text-[#9b978e]">
-                  Custom gaming rigs, stress-tested GPUs, and enterprise workstations built for creators and pros across India.
-                </p>
                 <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                   <Link
                     to={`/category/all?condition=${condition}`}
@@ -215,26 +259,26 @@ export default function Home() {
                   >
                     SHOP THE LINEUP <ArrowRight className="h-4 w-4" />
                   </Link>
-                  <Link
-                    to="/sell"
-                    className="inline-flex items-center gap-2 rounded-full border border-[#3d3e43] bg-[#131315]/80 px-6 py-3.5 font-mono-hud text-xs text-[#ece8df] hover:border-[#ff4f1f] hover:text-[#ff4f1f] transition"
+                  <a
+                    href="#loadout-builder"
+                    className="inline-flex items-center gap-2 rounded-full border border-[#3d3e43] bg-[#131315]/85 px-6 py-3.5 font-mono-hud text-xs text-[#ece8df] hover:border-[#ff4f1f] hover:text-[#ff4f1f] transition"
                   >
-                    [ SELL YOUR HARDWARE ]
-                  </Link>
+                    [ BUILD A LOADOUT ]
+                  </a>
                 </div>
               </div>
 
               {/* Bottom Right: Analog Telemetry Gauge */}
               <div className="hidden lg:flex lg:col-span-3 justify-end">
-                <div className="flex flex-col items-center rounded-2xl border border-[#2a2b2f] bg-[#131315]/85 px-5 py-3">
+                <div className="flex flex-col items-center rounded-2xl border border-[#2a2b2f] bg-[#131315]/90 px-5 py-3">
                   <svg viewBox="0 0 100 58" className="h-12 w-24" aria-hidden="true">
                     <path d="M10 50 A40 40 0 0 1 90 50" fill="none" stroke="#2a2b2f" strokeWidth="6" strokeLinecap="round" />
                     <path d="M62 12 A40 40 0 0 1 90 50" fill="none" stroke="#ff4f1f" strokeWidth="6" strokeLinecap="round" />
                     <line x1="50" y1="50" x2="78" y2="24" stroke="#ece8df" strokeWidth="2.5" strokeLinecap="round" />
                     <circle cx="50" cy="50" r="4" fill="#ff4f1f" />
                   </svg>
-                  <div className="font-mono-hud text-[10px] text-[#ece8df]">72H TESTED</div>
-                  <div className="font-mono-hud text-[9px] text-[#9b978e]">PRIME BENCHMARK</div>
+                  <div className="font-mono-hud text-[10px] text-[#ece8df]">72H BURN-IN</div>
+                  <div className="font-mono-hud text-[9px] text-[#9b978e]">STRESS TESTED</div>
                 </div>
               </div>
             </div>
@@ -354,8 +398,17 @@ export default function Home() {
             ))}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-[#2a2b2f] p-14 text-center font-mono-hud text-xs text-[#9b978e]">
-            NO PRODUCTS FOUND{activeCat ? ` IN ${activeCat.toUpperCase()}` : ''}.
+          <div className="rounded-3xl border border-[#2a2b2f] bg-[#131315] p-10 text-center">
+            <div className="font-mono-hud text-xs text-[#ff4f1f] mb-2">STOREFRONT READY</div>
+            <p className="text-sm text-[#9b978e] max-w-md mx-auto">
+              Connect MongoDB (`DB_URL`) and add products in Admin Panel to populate the live lineup, or browse categories.
+            </p>
+            <Link
+              to="/categories"
+              className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#ff4f1f] px-6 py-2.5 font-mono-hud text-xs font-bold text-[#0a0a0b]"
+            >
+              EXPLORE CATEGORIES <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -368,7 +421,6 @@ export default function Home() {
                   to={`/product/${p._id}`}
                   className="group flex flex-col rounded-2xl border border-[#2a2b2f] bg-[#131315] p-4 transition duration-200 hover:border-[#ff4f1f]"
                 >
-                  {/* Square Dot-Matrix Product Render Well */}
                   <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-[#2a2b2f]/80 bg-dot-matrix flex items-center justify-center mb-4">
                     <span
                       className={`absolute left-3 top-3 z-10 rounded-full px-2.5 py-0.5 font-mono-hud text-[9px] font-bold ${
@@ -392,13 +444,11 @@ export default function Home() {
                     )}
                   </div>
 
-                  {/* Metadata + Title */}
                   <div className="font-mono-hud text-[10px] text-[#9b978e]">{p.category || 'HARDWARE'}</div>
                   <h3 className="mt-1 font-display text-base font-bold uppercase leading-snug text-[#ece8df] line-clamp-2 group-hover:text-[#ff4f1f] transition">
                     {p.name}
                   </h3>
 
-                  {/* Bottom Price + BUY Pill */}
                   <div className="mt-auto pt-4 flex items-center justify-between gap-2 border-t border-[#2a2b2f]/60">
                     <div>
                       <div className="font-mono text-sm font-bold text-[#ece8df]">{formatINR(effectivePrice)}</div>
@@ -447,229 +497,254 @@ export default function Home() {
         )}
       </section>
 
-      {/* ================= (02) HOT DEALS — FEATURED DROP ================= */}
-      {(featured.length > 0 || loading) && (
-        <section id="hot-deals" className="mx-auto max-w-[1380px] px-3 sm:px-6 py-12 sm:py-16">
-          <div className="flex items-end justify-between border-b border-[#2a2b2f] pb-6 mb-8">
-            <div>
-              <div className="font-mono-hud text-xs text-[#ff4f1f] mb-2">(02) LIMITED TIME OFFERS</div>
-              <h2 className="font-display text-3xl sm:text-5xl font-extrabold uppercase text-[#ece8df]">
-                HOT DEALS &amp; DROPS
-              </h2>
+      {/* ================= (02) DROP 07 — FEATURED GPU / HOT DEAL ================= */}
+      <section id="hot-deals" className="mx-auto max-w-[1380px] px-3 sm:px-6 py-12 sm:py-16">
+        <div className="flex items-end justify-between border-b border-[#2a2b2f] pb-6 mb-8">
+          <div>
+            <div className="font-mono-hud text-xs text-[#ff4f1f] mb-2">(02) FEATURED DROP</div>
+            <h2 className="font-display text-3xl sm:text-5xl font-extrabold uppercase text-[#ece8df]">
+              {primaryDeal ? primaryDeal.name : 'DROP 07 — APEX RTX EDITION'}
+            </h2>
+          </div>
+          <Link
+            to={`/category/all?condition=${condition}`}
+            className="font-mono-hud text-xs text-[#9b978e] hover:text-[#ff4f1f] transition hidden sm:inline"
+          >
+            SEE ALL DROPS →
+          </Link>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-12 items-center rounded-3xl border border-[#2a2b2f] bg-[#131315] p-6 sm:p-10 mb-6">
+          <div className="lg:col-span-6 space-y-6">
+            <p className="text-sm sm:text-base text-[#9b978e] leading-relaxed">
+              {primaryDeal?.description ||
+                'Benchmarked for 72 hours under full thermal load, serialized on our test bench, and ready for immediate PAN-India insured dispatch.'}
+            </p>
+
+            <CountdownCells endsAt={primaryDeal?.dealEndsAt} />
+
+            <div className="flex flex-wrap items-baseline gap-3">
+              <span className="font-display text-3xl font-extrabold text-[#ff4f1f]">
+                {primaryDeal
+                  ? formatINR(primaryDeal.salePrice && primaryDeal.salePrice > 0 ? primaryDeal.salePrice : primaryDeal.price)
+                  : '₹74,999'}
+              </span>
+              {primaryDeal?.salePrice && primaryDeal.salePrice > 0 && (
+                <>
+                  <span className="font-mono text-base text-[#5c5a55] line-through">{formatINR(primaryDeal.price)}</span>
+                  <span className="rounded-full bg-[#ff4f1f] px-2.5 py-0.5 font-mono-hud text-[10px] font-bold text-[#0a0a0b]">
+                    SAVE {Math.round((1 - primaryDeal.salePrice / primaryDeal.price) * 100)}%
+                  </span>
+                </>
+              )}
             </div>
-            <Link
-              to={`/category/all?condition=${condition}`}
-              className="font-mono-hud text-xs text-[#9b978e] hover:text-[#ff4f1f] transition hidden sm:inline"
-            >
-              VIEW ALL DEALS →
-            </Link>
+
+            <div>
+              <div className="flex justify-between font-mono-hud text-[10px] text-[#9b978e] mb-2">
+                <span>ALLOCATION STATUS</span>
+                <span>{primaryDeal ? `${primaryDeal.stock} UNITS READY` : 'LIMITED ALLOCATION'}</span>
+              </div>
+              <div className="grid grid-cols-10 gap-1">
+                {Array.from({ length: 10 }).map((_, idx) => (
+                  <div key={idx} className={`h-2 rounded-sm ${idx < 7 ? 'bg-[#ff4f1f]' : 'bg-[#2a2b2f]'}`} />
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-3 pt-2">
+              <Link
+                to={primaryDeal ? `/product/${primaryDeal._id}` : `/category/GPU?condition=${condition}`}
+                className="inline-flex items-center gap-2 rounded-full bg-[#ff4f1f] px-7 py-3.5 font-mono-hud text-xs font-bold text-[#0a0a0b] hover:brightness-110 transition"
+              >
+                {primaryDeal ? 'CLAIM THIS DROP' : 'EXPLORE GPUS'} <ArrowRight className="h-4 w-4" />
+              </Link>
+              {primaryDeal && (
+                <button
+                  onClick={(e) => handleQuickAdd(e, primaryDeal)}
+                  disabled={primaryDeal.stock <= 0}
+                  className="inline-flex items-center gap-2 rounded-full border border-[#3d3e43] px-6 py-3.5 font-mono-hud text-xs text-[#ece8df] hover:border-[#ff4f1f] transition"
+                >
+                  <ShoppingCart className="h-3.5 w-3.5" /> ADD TO CART
+                </button>
+              )}
+            </div>
           </div>
 
-          {loading ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <FeaturedCardSkeleton key={i} />
-              ))}
+          <Link
+            to={primaryDeal ? `/product/${primaryDeal._id}` : `/category/GPU?condition=${condition}`}
+            className="lg:col-span-6 viewfinder-card relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl border border-[#2a2b2f] bg-dot-matrix"
+            style={{
+              backgroundImage:
+                'radial-gradient(circle at 50% 50%, rgba(255, 79, 31, 0.25), transparent 65%), radial-gradient(rgba(236, 232, 223, 0.1) 1px, transparent 1px)',
+              backgroundSize: '100% 100%, 16px 16px',
+            }}
+          >
+            <img
+              src={primaryDeal?.images?.[0] ? getImageUrl(primaryDeal.images[0]) : '/images/gpu-flagship.jpg'}
+              alt={primaryDeal?.name || 'Flagship GPU Drop'}
+              className="h-full w-full object-cover transition duration-500 hover:scale-105"
+            />
+            <div className="absolute bottom-4 left-4 z-10 rounded-full border border-[#2a2b2f] bg-[#0a0a0b]/85 px-3.5 py-1.5 font-mono-hud text-[10px] text-[#ece8df]">
+              {primaryDeal ? `${primaryDeal.category} · ${(primaryDeal.condition || 'refurbished').toUpperCase()}` : 'RTX SERIES · BENCHMARKED'}
             </div>
-          ) : (
-            <>
-              {primaryDeal && (
-                <div className="grid gap-6 lg:grid-cols-12 items-center rounded-3xl border border-[#2a2b2f] bg-[#131315] p-6 sm:p-10 mb-6">
-                  {/* Left Column: Details + Countdown */}
-                  <div className="lg:col-span-6 space-y-6">
-                    <div className="inline-flex items-center gap-2 rounded-full border border-[#ff4f1f]/40 bg-[#ff4f1f]/10 px-3.5 py-1 font-mono-hud text-[10px] text-[#ff4f1f]">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#ff4f1f] animate-pulse-dot" />
-                      FEATURED DROP · {primaryDeal.category}
-                    </div>
-                    <h3 className="font-display text-2xl sm:text-4xl font-extrabold uppercase text-[#ece8df] leading-tight">
-                      {primaryDeal.name}
-                    </h3>
-                    <p className="text-sm sm:text-base text-[#9b978e] line-clamp-3">
-                      {primaryDeal.description ||
-                        'Benchmarked and stress-tested by PrimeX engineers. Ready for immediate dispatch with insured PAN-India delivery.'}
-                    </p>
+          </Link>
+        </div>
 
-                    {primaryDeal.dealEndsAt && <CountdownCells endsAt={primaryDeal.dealEndsAt} />}
-
-                    <div className="flex flex-wrap items-baseline gap-3">
-                      <span className="font-display text-3xl font-extrabold text-[#ff4f1f]">
-                        {formatINR(primaryDeal.salePrice && primaryDeal.salePrice > 0 ? primaryDeal.salePrice : primaryDeal.price)}
-                      </span>
-                      {primaryDeal.salePrice && primaryDeal.salePrice > 0 && (
-                        <>
-                          <span className="font-mono text-base text-[#5c5a55] line-through">
-                            {formatINR(primaryDeal.price)}
-                          </span>
-                          <span className="rounded-full bg-[#ff4f1f] px-2.5 py-0.5 font-mono-hud text-[10px] font-bold text-[#0a0a0b]">
-                            SAVE {Math.round((1 - primaryDeal.salePrice / primaryDeal.price) * 100)}%
-                          </span>
-                        </>
-                      )}
-                    </div>
-
-                    {/* Segmented Progress Bar */}
-                    <div>
-                      <div className="flex justify-between font-mono-hud text-[10px] text-[#9b978e] mb-2">
-                        <span>STOCK STATUS</span>
-                        <span>{primaryDeal.stock > 0 ? `${primaryDeal.stock} UNITS AVAILABLE` : 'SOLD OUT'}</span>
-                      </div>
-                      <div className="grid grid-cols-10 gap-1">
-                        {Array.from({ length: 10 }).map((_, idx) => (
-                          <div
-                            key={idx}
-                            className={`h-2 rounded-sm ${idx < 7 ? 'bg-[#ff4f1f]' : 'bg-[#2a2b2f]'}`}
-                          />
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap gap-3 pt-2">
-                      <Link
-                        to={`/product/${primaryDeal._id}`}
-                        className="inline-flex items-center gap-2 rounded-full bg-[#ff4f1f] px-7 py-3.5 font-mono-hud text-xs font-bold text-[#0a0a0b] hover:brightness-110 transition"
-                      >
-                        CLAIM THIS DEAL <ArrowRight className="h-4 w-4" />
-                      </Link>
-                      <button
-                        onClick={(e) => handleQuickAdd(e, primaryDeal)}
-                        disabled={primaryDeal.stock <= 0}
-                        className="inline-flex items-center gap-2 rounded-full border border-[#3d3e43] px-6 py-3.5 font-mono-hud text-xs text-[#ece8df] hover:border-[#ff4f1f] transition"
-                      >
-                        <ShoppingCart className="h-3.5 w-3.5" /> ADD TO CART
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Right Column: Viewfinder Product Frame */}
-                  <Link
-                    to={`/product/${primaryDeal._id}`}
-                    className="lg:col-span-6 viewfinder-card relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl border border-[#2a2b2f] bg-dot-matrix"
-                    style={{
-                      backgroundImage:
-                        'radial-gradient(circle at 50% 50%, rgba(255, 79, 31, 0.22), transparent 65%), radial-gradient(rgba(236, 232, 223, 0.1) 1px, transparent 1px)',
-                      backgroundSize: '100% 100%, 16px 16px',
-                    }}
-                  >
-                    {primaryDeal.images?.[0] ? (
-                      <img
-                        src={getImageUrl(primaryDeal.images[0])}
-                        alt={primaryDeal.name}
-                        className="h-full w-full object-cover transition duration-500 hover:scale-105"
-                      />
-                    ) : (
-                      <MemoryStick className="h-24 w-24 text-[#ff4f1f]/60" />
-                    )}
-                    <div className="absolute bottom-4 left-4 z-10 rounded-full border border-[#2a2b2f] bg-[#0a0a0b]/85 px-3.5 py-1.5 font-mono-hud text-[10px] text-[#ece8df]">
-                      {primaryDeal.category} · {(primaryDeal.condition || 'refurbished').toUpperCase()}
-                    </div>
-                  </Link>
+        {featured.length > 1 && (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {featured.slice(1, 5).map((p) => (
+              <Link
+                key={p._id}
+                to={`/product/${p._id}`}
+                className="group flex flex-col rounded-2xl border border-[#2a2b2f] bg-[#131315] p-4 hover:border-[#ff4f1f] transition"
+              >
+                <div className="relative aspect-square overflow-hidden rounded-xl border border-[#2a2b2f] bg-dot-matrix mb-3 flex items-center justify-center">
+                  <span className="absolute left-2.5 top-2.5 rounded-full bg-[#ff4f1f] px-2 py-0.5 font-mono-hud text-[9px] font-bold text-[#0a0a0b]">
+                    HOT
+                  </span>
+                  {p.images?.[0] ? (
+                    <img src={getImageUrl(p.images[0])} alt={p.name} className="h-full w-full object-cover group-hover:scale-105 transition" />
+                  ) : (
+                    <MemoryStick className="h-12 w-12 text-[#3d3e43]" />
+                  )}
                 </div>
-              )}
-
-              {/* Remaining Hot Deal Cards */}
-              {featured.length > 1 && (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  {featured.slice(1, 5).map((p) => (
-                    <Link
-                      key={p._id}
-                      to={`/product/${p._id}`}
-                      className="group flex flex-col rounded-2xl border border-[#2a2b2f] bg-[#131315] p-4 hover:border-[#ff4f1f] transition"
-                    >
-                      <div className="relative aspect-square overflow-hidden rounded-xl border border-[#2a2b2f] bg-dot-matrix mb-3 flex items-center justify-center">
-                        <span className="absolute left-2.5 top-2.5 rounded-full bg-[#ff4f1f] px-2 py-0.5 font-mono-hud text-[9px] font-bold text-[#0a0a0b]">
-                          HOT
-                        </span>
-                        {p.images?.[0] ? (
-                          <img src={getImageUrl(p.images[0])} alt={p.name} className="h-full w-full object-cover group-hover:scale-105 transition" />
-                        ) : (
-                          <MemoryStick className="h-12 w-12 text-[#3d3e43]" />
-                        )}
-                      </div>
-                      <h4 className="font-display text-sm font-bold uppercase text-[#ece8df] line-clamp-2">{p.name}</h4>
-                      <div className="mt-auto pt-3 flex items-baseline gap-2">
-                        <span className="font-mono text-sm font-bold text-[#ff4f1f]">
-                          {formatINR(p.salePrice && p.salePrice > 0 ? p.salePrice : p.price)}
-                        </span>
-                        {p.salePrice && p.salePrice > 0 && (
-                          <span className="font-mono text-xs text-[#5c5a55] line-through">{formatINR(p.price)}</span>
-                        )}
-                      </div>
-                    </Link>
-                  ))}
+                <h4 className="font-display text-sm font-bold uppercase text-[#ece8df] line-clamp-2">{p.name}</h4>
+                <div className="mt-auto pt-3 flex items-baseline gap-2">
+                  <span className="font-mono text-sm font-bold text-[#ff4f1f]">
+                    {formatINR(p.salePrice && p.salePrice > 0 ? p.salePrice : p.price)}
+                  </span>
+                  {p.salePrice && p.salePrice > 0 && (
+                    <span className="font-mono text-xs text-[#5c5a55] line-through">{formatINR(p.price)}</span>
+                  )}
                 </div>
-              )}
-            </>
-          )}
-        </section>
-      )}
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
 
-      {/* ================= (03) SHOP BY CATEGORY (INVERTED WARM BONE SECTION) ================= */}
-      <section className="section-bone py-16 sm:py-24 px-3 sm:px-6">
+      {/* ================= (03) BUILD YOUR LOADOUT (INVERTED WARM BONE SECTION) ================= */}
+      <section id="loadout-builder" className="section-bone py-16 sm:py-24 px-3 sm:px-6">
         <div className="mx-auto max-w-[1380px]">
           <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
             <div>
-              <div className="font-mono-hud text-xs text-[#5c5a55] mb-2">(03) BUILD YOUR RIG</div>
+              <div className="font-mono-hud text-xs text-[#5c5a55] mb-2">(03) CUSTOM RIG CONFIGURATOR</div>
               <h2 className="font-display text-3xl sm:text-5xl font-extrabold uppercase text-[#0a0a0b]">
-                EXPLORE CATEGORIES
+                BUILD YOUR LOADOUT
               </h2>
             </div>
-            <p className="max-w-md text-sm text-[#0a0a0b]/70">
-              Every verified component you need to assemble a custom workstation or championship gaming rig.
+            <p className="max-w-md text-sm text-[#0a0a0b]/75">
+              Cycle through live inventory components below to configure a matched 4-part core loadout and add to cart in one click.
             </p>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            {categories.slice(0, 8).map((c, idx) => {
-              const Icon = catIcons[c] || Box;
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {loadoutSlots.map((slot) => {
+              const Icon = slot.icon;
               return (
-                <Link
-                  key={c}
-                  to={`/category/${encodeURIComponent(c)}?condition=${condition}`}
-                  className="group flex flex-col justify-between rounded-2xl border border-[#0a0a0b]/15 bg-[#e2ddd1] p-4 transition hover:border-[#ff4f1f]"
+                <div
+                  key={slot.key}
+                  className="flex flex-col justify-between rounded-2xl border border-[#0a0a0b]/15 bg-[#e2ddd1] p-4 transition hover:border-[#ff4f1f]"
                 >
                   <div className="flex items-center justify-between font-mono-hud text-[10px] text-[#5c5a55] mb-3">
-                    <span>{String(idx + 1).padStart(2, '0')} COMPONENT</span>
-                    <ArrowUpRight className="h-4 w-4 text-[#0a0a0b] group-hover:text-[#ff4f1f] transition" />
+                    <span>{slot.index}</span>
+                    {slot.matches.length > 1 && (
+                      <button
+                        onClick={() =>
+                          setSelectedLoadout((prev) => ({
+                            ...prev,
+                            [slot.key]: (prev[slot.key] || 0) + 1,
+                          }))
+                        }
+                        className="rounded-full border border-[#0a0a0b]/25 px-2.5 py-0.5 font-mono-hud text-[9px] text-[#0a0a0b] hover:bg-[#0a0a0b] hover:text-[#ece8df] transition"
+                      >
+                        SWAP PART ↻
+                      </button>
+                    )}
                   </div>
-                  <div className="flex h-32 items-center justify-center rounded-xl bg-dot-matrix text-[#ece8df] group-hover:text-[#ff4f1f] transition mb-3">
-                    <Icon className="h-10 w-10" />
+
+                  <div className="flex h-40 items-center justify-center overflow-hidden rounded-xl bg-dot-matrix text-[#ece8df] mb-4">
+                    {slot.chosen?.images?.[0] ? (
+                      <img src={getImageUrl(slot.chosen.images[0])} alt={slot.displayName} className="h-full w-full object-cover" />
+                    ) : (
+                      <Icon className="h-12 w-12 text-[#ff4f1f]" />
+                    )}
                   </div>
-                  <div className="font-display text-base font-extrabold uppercase text-[#0a0a0b]">{c}</div>
-                </Link>
+
+                  <div>
+                    <div className="font-display text-sm font-extrabold uppercase text-[#0a0a0b] line-clamp-2 min-h-[2.5rem]">
+                      {slot.displayName}
+                    </div>
+                    <div className="mt-2 font-mono text-sm font-bold text-[#0a0a0b]">{formatINR(slot.displayPrice)}</div>
+                  </div>
+                </div>
               );
             })}
           </div>
 
-          {/* Hairline Rule + Bottom CTA */}
-          <div className="mt-10 pt-8 border-t border-[#0a0a0b]/20 flex flex-col sm:flex-row items-center justify-between gap-4">
+          {/* Hairline Rule + Bundle Total Bar */}
+          <div className="mt-10 pt-8 border-t border-[#0a0a0b]/25 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
             <div className="flex flex-wrap items-center gap-3">
-              <span className="font-mono-hud text-xs text-[#0a0a0b]">
-                {categories.length} HARDWARE CATEGORIES AVAILABLE
-              </span>
-              <span className="rounded-full bg-[#ff4f1f] px-3 py-1 font-mono-hud text-[10px] font-bold text-[#0a0a0b]">
-                FREE PAN-INDIA SHIPPING
-              </span>
+              {categories.slice(0, 6).map((c) => (
+                <Link
+                  key={c}
+                  to={`/category/${encodeURIComponent(c)}?condition=${condition}`}
+                  className="rounded-full border border-[#0a0a0b]/20 px-3.5 py-1 font-mono-hud text-[10px] text-[#0a0a0b] hover:border-[#ff4f1f] hover:text-[#ff4f1f] transition"
+                >
+                  {c}
+                </Link>
+              ))}
             </div>
-            <Link
-              to="/categories"
-              className="inline-flex items-center gap-2 rounded-full bg-[#0a0a0b] px-7 py-3.5 font-mono-hud text-xs font-bold text-[#ece8df] hover:bg-[#ff4f1f] hover:text-[#0a0a0b] transition"
-            >
-              BROWSE ALL CATEGORIES <ArrowRight className="h-4 w-4" />
-            </Link>
+
+            <div className="flex flex-wrap items-center gap-4 ml-auto">
+              <div className="text-right">
+                <div className="font-mono-hud text-[10px] text-[#5c5a55]">ESTIMATED SET PRICE</div>
+                <div className="flex items-baseline gap-2.5">
+                  <span className="font-mono text-sm text-[#5c5a55] line-through">{formatINR(loadoutTotal)}</span>
+                  <span className="font-display text-3xl font-extrabold text-[#0a0a0b]">{formatINR(loadoutFinal)}</span>
+                  <span className="rounded-full bg-[#ff4f1f] px-2.5 py-0.5 font-mono-hud text-[10px] font-bold text-[#0a0a0b]">
+                    SAVE {formatINR(loadoutDiscount)}
+                  </span>
+                </div>
+              </div>
+
+              {loadoutSlots.some((s) => s.chosen) ? (
+                <button
+                  onClick={handleAddLoadout}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#0a0a0b] px-7 py-3.5 font-mono-hud text-xs font-bold text-[#ece8df] hover:bg-[#ff4f1f] hover:text-[#0a0a0b] transition"
+                >
+                  ADD LOADOUT TO CART <ArrowRight className="h-4 w-4" />
+                </button>
+              ) : (
+                <Link
+                  to="/categories"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#0a0a0b] px-7 py-3.5 font-mono-hud text-xs font-bold text-[#ece8df] hover:bg-[#ff4f1f] hover:text-[#0a0a0b] transition"
+                >
+                  OPEN CATALOG <ArrowRight className="h-4 w-4" />
+                </Link>
+              )}
+            </div>
           </div>
         </div>
       </section>
 
       {/* ================= STORY BANNER ================= */}
       <section className="px-3 sm:px-6 py-16 sm:py-24">
-        <div
-          className="mx-auto max-w-[1380px] rounded-3xl border border-[#2a2b2f] px-6 sm:px-12 py-16 sm:py-24 text-center"
-          style={{
-            background:
-              'radial-gradient(circle at 50% 50%, rgba(184, 54, 15, 0.38), rgba(19, 19, 21, 0.95) 68%), #131315',
-          }}
-        >
-          <div className="mx-auto max-w-3xl">
+        <div className="relative mx-auto max-w-[1380px] overflow-hidden rounded-3xl border border-[#2a2b2f] px-6 sm:px-12 py-16 sm:py-24 text-center bg-[#131315]">
+          <img
+            src="/images/exploded-hardware.jpg"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-30"
+          />
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background: 'radial-gradient(circle at 50% 50%, rgba(184, 54, 15, 0.32), rgba(10, 10, 11, 0.92) 72%)',
+            }}
+          />
+
+          <div className="relative z-10 mx-auto max-w-3xl">
             <div className="flex items-center justify-between border-b border-[#2a2b2f] pb-4 mb-10 font-mono-hud text-xs text-[#9b978e]">
               <span>(2019)</span>
               <span>PRIMEX ENGINEERING</span>
@@ -689,7 +764,7 @@ export default function Home() {
               </p>
               <Link
                 to="/contact"
-                className="mt-7 inline-flex items-center gap-2 rounded-full border border-[#3d3e43] px-6 py-3 font-mono-hud text-xs text-[#ece8df] hover:border-[#ff4f1f] hover:text-[#ff4f1f] transition"
+                className="mt-7 inline-flex items-center gap-2 rounded-full border border-[#3d3e43] bg-[#0a0a0b]/70 px-6 py-3 font-mono-hud text-xs text-[#ece8df] hover:border-[#ff4f1f] hover:text-[#ff4f1f] transition"
               >
                 [ TALK TO AN ENGINEER ]
               </Link>

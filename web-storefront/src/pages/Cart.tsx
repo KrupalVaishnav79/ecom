@@ -12,112 +12,163 @@ export default function CartPage() {
 
   if (items.length === 0) {
     return (
-      <div className="container mx-auto flex flex-col items-center px-4 py-20 text-center">
-          <div className="flex h-24 w-24 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <ShoppingCart className="h-12 w-12" />
-          </div>
-          <h1 className="mt-6 font-display text-3xl font-black">Your Cart is Empty</h1>
-          <p className="mt-3 max-w-md text-muted-foreground">Looks like you haven't added anything yet. Browse our catalog and build your dream PC.</p>
-          <Link to="/" className="mt-8 inline-flex items-center gap-2 rounded-full bg-primary px-8 py-3 text-sm font-bold uppercase tracking-wider text-primary-foreground shadow-[var(--shadow-glow)] hover:brightness-110">
-            Start Shopping <ArrowRight className="h-4 w-4" />
-          </Link>
+      <div className="mx-auto max-w-[1380px] flex flex-col items-center px-4 py-24 text-center">
+        <div className="flex h-24 w-24 items-center justify-center rounded-3xl border border-[#2a2b2f] bg-dot-matrix text-[#ff4f1f]">
+          <ShoppingCart className="h-10 w-10" />
         </div>
+        <div className="mt-6 font-mono-hud text-[11px] text-[#9b978e]">( CART EMPTY )</div>
+        <h1 className="mt-2 font-display text-3xl sm:text-5xl font-extrabold uppercase text-[#ece8df]">
+          YOUR LOADOUT IS EMPTY
+        </h1>
+        <p className="mt-3 max-w-md text-sm text-[#9b978e]">
+          Browse our precision GPUs, processors, and custom rigs to start your build.
+        </p>
+        <Link
+          to="/"
+          className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#ff4f1f] px-8 py-3.5 font-mono-hud text-xs font-bold text-[#0a0a0b] hover:brightness-110 transition"
+        >
+          SHOP THE LINEUP <ArrowRight className="h-4 w-4" />
+        </Link>
+      </div>
     );
   }
 
   return (
-    <div>
-      <div className="container mx-auto px-4 py-8">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="font-display text-3xl font-black">Shopping Cart</h1>
-            <p className="mt-1 text-sm text-muted-foreground">{count} item{count !== 1 ? 's' : ''} in your cart</p>
-          </div>
-          <Link to="/" className="text-sm font-semibold text-primary hover:underline flex items-center gap-1">
-            Continue Shopping
-          </Link>
+    <div className="mx-auto max-w-[1380px] px-3 sm:px-6 py-10">
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-[#2a2b2f] pb-6">
+        <div>
+          <div className="font-mono-hud text-xs text-[#ff4f1f] mb-2">( CART TELEMETRY )</div>
+          <h1 className="font-display text-3xl sm:text-5xl font-extrabold uppercase text-[#ece8df]">
+            SHOPPING CART [{count}]
+          </h1>
         </div>
+        <Link to="/" className="font-mono-hud text-xs text-[#9b978e] hover:text-[#ff4f1f] transition">
+          ← CONTINUE SHOPPING
+        </Link>
+      </div>
 
-        <div className="grid gap-8 lg:grid-cols-[1fr_400px]">
-          <div className="space-y-4">
-            {items.map((item) => (
-              <div key={item.slug} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3 sm:flex-row sm:gap-4 sm:p-4">
-                <Link to={`/product/${item.productId || item.slug}`} className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-surface to-background overflow-hidden sm:h-28 sm:w-28">
-                  {item.image ? (
-                    <img src={getImageUrl(item.image)} alt={item.name} className="h-full w-full object-cover" />
-                  ) : (
-                    <div className="text-primary/40 flex items-center justify-center h-full w-full">
-                      <Cpu className="h-10 w-10" strokeWidth={1.2} />
-                    </div>
-                  )}
-                </Link>
-                <div className="flex flex-1 flex-col">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <div className="text-[10px] font-bold uppercase tracking-widest text-primary">{item.brand}</div>
-                      <Link to={`/product/${item.productId || item.slug}`} className="line-clamp-2 text-sm font-bold hover:text-primary">{item.name}</Link>
-                    </div>
-                    <button onClick={() => remove(item.slug)} className="rounded-full p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition" aria-label={`Remove ${item.name}`}>
-                      <Trash2 className="h-4 w-4" />
+      <div className="grid gap-8 lg:grid-cols-[1fr_400px]">
+        <div className="space-y-3">
+          {items.map((item) => (
+            <div
+              key={item.slug}
+              className="flex flex-col gap-4 rounded-2xl border border-[#2a2b2f] bg-[#131315] p-4 sm:flex-row"
+            >
+              <Link
+                to={`/product/${item.productId || item.slug}`}
+                className="flex h-24 w-24 shrink-0 items-center justify-center rounded-xl border border-[#2a2b2f] bg-dot-matrix overflow-hidden sm:h-28 sm:w-28"
+              >
+                {item.image ? (
+                  <img src={getImageUrl(item.image)} alt={item.name} className="h-full w-full object-cover" />
+                ) : (
+                  <Cpu className="h-10 w-10 text-[#3d3e43]" strokeWidth={1.2} />
+                )}
+              </Link>
+              <div className="flex flex-1 flex-col">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="font-mono-hud text-[10px] text-[#ff4f1f]">{item.brand}</div>
+                    <Link
+                      to={`/product/${item.productId || item.slug}`}
+                      className="mt-0.5 line-clamp-2 font-display text-base font-bold uppercase text-[#ece8df] hover:text-[#ff4f1f] transition"
+                    >
+                      {item.name}
+                    </Link>
+                  </div>
+                  <button
+                    onClick={() => remove(item.slug)}
+                    className="rounded-full border border-[#2a2b2f] p-2 text-[#9b978e] hover:border-red-500/40 hover:text-red-400 transition"
+                    aria-label={`Remove ${item.name}`}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4">
+                  <div className="flex items-center gap-1 rounded-full border border-[#2a2b2f] bg-[#0a0a0b] p-0.5">
+                    <button
+                      onClick={() => setQty(item.slug, item.qty - 1)}
+                      className="flex h-8 w-8 items-center justify-center rounded-full text-[#9b978e] hover:text-[#ff4f1f] transition"
+                      aria-label="Decrease quantity"
+                    >
+                      <Minus className="h-3.5 w-3.5" />
+                    </button>
+                    <span className="w-8 text-center font-mono text-sm font-bold text-[#ece8df]">{item.qty}</span>
+                    <button
+                      onClick={() => setQty(item.slug, item.qty + 1)}
+                      className="flex h-8 w-8 items-center justify-center rounded-full text-[#9b978e] hover:text-[#ff4f1f] transition"
+                      aria-label="Increase quantity"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
                     </button>
                   </div>
-                  <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-3">
-                    <div className="flex items-center gap-1 rounded-full border border-border p-0.5">
-                      <button onClick={() => setQty(item.slug, item.qty - 1)} className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-primary/10 hover:text-primary transition" aria-label="Decrease quantity"><Minus className="h-3.5 w-3.5" /></button>
-                      <span className="w-8 text-center text-sm font-bold">{item.qty}</span>
-                      <button onClick={() => setQty(item.slug, item.qty + 1)} className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-primary/10 hover:text-primary transition" aria-label="Increase quantity"><Plus className="h-3.5 w-3.5" /></button>
-                    </div>
-                    <div className="text-right">
-                      <div className="font-display text-lg font-black text-primary">{formatINR(item.price * item.qty)}</div>
-                      <div className="text-[11px] text-muted-foreground">{formatINR(item.price)} each</div>
-                    </div>
+                  <div className="text-right">
+                    <div className="font-display text-xl font-extrabold text-[#ece8df]">{formatINR(item.price * item.qty)}</div>
+                    <div className="font-mono text-[11px] text-[#9b978e]">{formatINR(item.price)} EACH</div>
                   </div>
                 </div>
               </div>
-            ))}
-          </div>
+            </div>
+          ))}
+        </div>
 
-          <aside className="lg:sticky lg:top-24 h-fit">
-            <div className="rounded-2xl border border-border bg-card p-6">
-              <h2 className="font-display text-lg font-black uppercase tracking-wider">Order Summary</h2>
+        <aside className="lg:sticky lg:top-28 h-fit">
+          <div className="rounded-3xl border border-[#2a2b2f] bg-[#131315] p-6">
+            <div className="font-mono-hud text-[10px] text-[#ff4f1f] mb-1">( SUMMARY )</div>
+            <h2 className="font-display text-xl font-extrabold uppercase text-[#ece8df]">ORDER SUMMARY</h2>
 
-              <dl className="mt-4 space-y-2.5 text-sm">
-                <Row label="Subtotal" value={formatINR(subtotal)} />
-                <Row label="GST" value={<span className="text-primary">Included</span>} />
-                <div className="my-2 border-t border-border" />
-                <Row label="Shipping" value={<span className="text-primary font-bold">FREE</span>} />
-                {items.filter((i) => i.fastDeliveryPrice).map((i) => (
-                  <label key={i.slug} className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-border p-2 text-xs">
-                    <span className="flex items-center gap-2 font-semibold">
-                      <input type="checkbox" checked={!!i.fastDelivery} onChange={(e) => setItemFastDelivery(i.slug, e.target.checked)} /> Fast Delivery: {i.name}
+            <dl className="mt-5 space-y-3 text-sm">
+              <Row label="Subtotal" value={formatINR(subtotal)} />
+              <Row label="GST" value={<span className="font-mono-hud text-xs text-[#ece8df]">INCLUDED</span>} />
+              <div className="my-2 border-t border-[#2a2b2f]" />
+              <Row label="Shipping" value={<span className="font-mono-hud text-xs text-[#ff4f1f]">FREE PAN-INDIA</span>} />
+              {items
+                .filter((i) => i.fastDeliveryPrice)
+                .map((i) => (
+                  <label
+                    key={i.slug}
+                    className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-[#2a2b2f] bg-[#0a0a0b] p-3 text-xs"
+                  >
+                    <span className="flex items-center gap-2 font-semibold text-[#ece8df]">
+                      <input
+                        type="checkbox"
+                        checked={!!i.fastDelivery}
+                        onChange={(e) => setItemFastDelivery(i.slug, e.target.checked)}
+                        className="accent-[#ff4f1f]"
+                      />{' '}
+                      Fast Delivery: {i.name}
                     </span>
-                    <span className="font-bold text-primary">+{formatINR((i.fastDeliveryPrice || 0) * i.qty)}</span>
+                    <span className="font-mono font-bold text-[#ff4f1f]">
+                      +{formatINR((i.fastDeliveryPrice || 0) * i.qty)}
+                    </span>
                   </label>
                 ))}
-                {fastFee > 0 && <Row label="Fast Delivery" value={formatINR(fastFee)} />}
-              </dl>
+              {fastFee > 0 && <Row label="Fast Delivery" value={formatINR(fastFee)} />}
+            </dl>
 
-              <div className="mt-5 flex items-baseline justify-between border-t border-border pt-4">
-                <span className="font-display text-sm font-bold uppercase tracking-wider">Grand Total</span>
-                <span className="font-display text-2xl font-black text-primary">{formatINR(grandTotal)}</span>
+            <div className="mt-6 flex items-baseline justify-between border-t border-[#2a2b2f] pt-4">
+              <span className="font-mono-hud text-xs text-[#9b978e]">GRAND TOTAL</span>
+              <span className="font-display text-3xl font-extrabold text-[#ff4f1f]">{formatINR(grandTotal)}</span>
+            </div>
+
+            <p className="mt-1 font-mono text-[10px] text-[#5c5a55]">INCLUSIVE OF ALL TAXES</p>
+
+            <button
+              onClick={() => navigate('/checkout')}
+              className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#ff4f1f] px-6 py-3.5 font-mono-hud text-xs font-bold text-[#0a0a0b] transition hover:brightness-110"
+            >
+              PROCEED TO CHECKOUT <ArrowRight className="h-4 w-4" />
+            </button>
+
+            <div className="mt-5 space-y-2.5 rounded-2xl border border-[#2a2b2f] bg-[#0a0a0b] p-4">
+              <div className="flex items-center gap-2.5 text-xs text-[#9b978e]">
+                <ShieldCheck className="h-4 w-4 text-[#ff4f1f]" /> Razorpay UPI / Cards / COD Advance
               </div>
-
-              <p className="mt-1 text-[11px] text-muted-foreground">Inclusive of all taxes</p>
-
-              <button
-                onClick={() => navigate('/checkout')}
-                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-3.5 text-sm font-bold uppercase tracking-wider text-primary-foreground shadow-[var(--shadow-glow)] transition hover:brightness-110"
-              >
-                Proceed to Checkout <ArrowRight className="h-4 w-4" />
-              </button>
-
-              <div className="mt-4 space-y-2 rounded-xl border border-border bg-surface/40 p-4">
-                <div className="flex items-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4 text-primary" /> Secure checkout with Razorpay</div>
-                <div className="flex items-center gap-2 text-xs text-muted-foreground"><Truck className="h-4 w-4 text-primary" /> FREE shipping on all orders</div>
+              <div className="flex items-center gap-2.5 text-xs text-[#9b978e]">
+                <Truck className="h-4 w-4 text-[#ff4f1f]" /> Insured PAN-India express delivery
               </div>
             </div>
-          </aside>
-        </div>
+          </div>
+        </aside>
       </div>
     </div>
   );
@@ -125,9 +176,9 @@ export default function CartPage() {
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex justify-between">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="font-semibold text-foreground">{value}</dd>
+    <div className="flex items-center justify-between">
+      <dt className="text-[#9b978e]">{label}</dt>
+      <dd className="font-mono font-semibold text-[#ece8df]">{value}</dd>
     </div>
   );
 }
