@@ -190,7 +190,7 @@ export default function Layout() {
             </div>
 
             {/* Center: Bracketed Mono Nav Links */}
-            <nav className="hidden lg:flex items-center gap-1 xl:gap-2">
+            <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1.5 shrink-0">
               {[
                 { label: '[ SHOP ]', to: `/category/all?condition=${condition}` },
                 { label: '[ CATEGORIES ]', to: '/categories' },
@@ -204,7 +204,7 @@ export default function Layout() {
                   <Link
                     key={item.label}
                     to={item.to}
-                    className={`font-mono-hud px-3 py-1.5 text-[11px] rounded-full transition ${
+                    className={`font-mono-hud whitespace-nowrap shrink-0 px-2.5 xl:px-3 py-1.5 text-[10px] xl:text-[11px] tracking-[0.08em] rounded-full transition ${
                       active
                         ? 'text-[#ff4f1f] bg-[#ff4f1f]/10'
                         : 'text-[#9b978e] hover:text-[#ece8df]'
