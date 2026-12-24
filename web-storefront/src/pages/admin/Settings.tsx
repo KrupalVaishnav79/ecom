@@ -51,6 +51,15 @@ export default function AdminSettings() {
   ]);
   const [footerLinks, setFooterLinks] = useState<{ label: string; href: string }[]>([]);
   const [banners, setBanners] = useState<string[]>([]);
+  const [heroBackdropText, setHeroBackdropText] = useState('PRIMEX');
+  const [heroKicker, setHeroKicker] = useState('( PRECISION HARDWARE )');
+  const [heroHeadline, setHeroHeadline] = useState('INSTRUMENTS FOR THE LONG GAME');
+  const [heroCtaText, setHeroCtaText] = useState('SHOP THE LINEUP');
+  const [heroCtaLink, setHeroCtaLink] = useState('/category/all');
+  const [heroSecondaryText, setHeroSecondaryText] = useState('[ BUILD A LOADOUT ]');
+  const [heroBadgeLeft, setHeroBadgeLeft] = useState('(EST. 2019) · PRIMEX INSTRUMENTS');
+  const [heroBadgeRight, setHeroBadgeRight] = useState('(SEASON 03 · INDIA)');
+  const [heroImage, setHeroImage] = useState('');
   const [bannerUploading, setBannerUploading] = useState(false);
   const [bannerError, setBannerError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -88,6 +97,15 @@ export default function AdminSettings() {
       setStoreHours(r.data.store_hours || '');
       setStoreWhatsapp(r.data.store_whatsapp || '');
       setStoreGstin(r.data.store_gstin || '24ABCFP8750F1Z8');
+      setHeroBackdropText(r.data.hero_backdrop_text ?? 'PRIMEX');
+      setHeroKicker(r.data.hero_kicker ?? '( PRECISION HARDWARE )');
+      setHeroHeadline(r.data.hero_headline ?? 'INSTRUMENTS FOR THE LONG GAME');
+      setHeroCtaText(r.data.hero_cta_text ?? 'SHOP THE LINEUP');
+      setHeroCtaLink(r.data.hero_cta_link ?? '/category/all');
+      setHeroSecondaryText(r.data.hero_secondary_text ?? '[ BUILD A LOADOUT ]');
+      setHeroBadgeLeft(r.data.hero_badge_left ?? '(EST. 2019) · PRIMEX INSTRUMENTS');
+      setHeroBadgeRight(r.data.hero_badge_right ?? '(SEASON 03 · INDIA)');
+      setHeroImage(r.data.hero_image ?? '');
 
       try { setGstRates(JSON.parse(r.data.gst_rates) || []); } catch { setGstRates([{ name: '18%', rate: '18' }]); }
       try { setSocialLinks(JSON.parse(r.data.social_links || '[]')); } catch {}
@@ -114,6 +132,15 @@ export default function AdminSettings() {
         gst_rates: JSON.stringify(gstRates),
         social_links: JSON.stringify(socialLinks),
         custom_footer_links: JSON.stringify(footerLinks),
+        hero_backdrop_text: heroBackdropText,
+        hero_kicker: heroKicker,
+        hero_headline: heroHeadline,
+        hero_cta_text: heroCtaText,
+        hero_cta_link: heroCtaLink,
+        hero_secondary_text: heroSecondaryText,
+        hero_badge_left: heroBadgeLeft,
+        hero_badge_right: heroBadgeRight,
+        hero_image: heroImage,
       });
       setMsg('Settings saved');
     } catch { setMsg('Failed to save'); }
@@ -396,8 +423,24 @@ export default function AdminSettings() {
         )}
 
         {tab === 'banners' && (
-          <Section icon={ImageIcon} title="Banner Images (Max 6)">
-            <p className="text-xs text-muted-foreground">Upload up to 6 banner images for the homepage slider. Recommended size: <strong>1280x512px (2.5:1 ratio)</strong>. Keep important content centered for mobile.</p>
+          <>
+            <Section icon={Store} title="Hero Banner Text & Headline">
+              <p className="text-xs text-muted-foreground">Customize the main homepage Hero banner headline, backdrop text, CTA button, and image.</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Main Hero Headline" value={heroHeadline} onChange={setHeroHeadline} placeholder="INSTRUMENTS FOR THE LONG GAME" />
+                <Field label="Hero Kicker (Top Small Text)" value={heroKicker} onChange={setHeroKicker} placeholder="( PRECISION HARDWARE )" />
+                <Field label="Giant Backdrop Wordmark" value={heroBackdropText} onChange={setHeroBackdropText} placeholder="PRIMEX" />
+                <Field label="Hero Image URL (optional)" value={heroImage} onChange={setHeroImage} placeholder="/images/hero-rig.jpg or /uploads/..." />
+                <Field label="Primary Button Text" value={heroCtaText} onChange={setHeroCtaText} placeholder="SHOP THE LINEUP" />
+                <Field label="Primary Button Link" value={heroCtaLink} onChange={setHeroCtaLink} placeholder="/category/all" />
+                <Field label="Secondary Button Text" value={heroSecondaryText} onChange={setHeroSecondaryText} placeholder="[ BUILD A LOADOUT ]" />
+                <Field label="Top Left Badge" value={heroBadgeLeft} onChange={setHeroBadgeLeft} placeholder="(EST. 2019) · PRIMEX INSTRUMENTS" />
+                <Field label="Top Right Badge" value={heroBadgeRight} onChange={setHeroBadgeRight} placeholder="(SEASON 03 · INDIA)" />
+              </div>
+            </Section>
+
+            <Section icon={ImageIcon} title="Banner Slider Images (Max 6)">
+              <p className="text-xs text-muted-foreground">Upload up to 6 banner images for the homepage slider. Recommended size: <strong>1280x512px (2.5:1 ratio)</strong>. Keep important content centered for mobile.</p>
             {bannerError && (
               <div className="mt-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs font-semibold text-destructive">{bannerError}</div>
             )}
@@ -450,7 +493,8 @@ export default function AdminSettings() {
                 {bannerUploading ? 'Uploading...' : `+ Upload (${6 - banners.length} left)`}
               </label>
             )}
-          </Section>
+            </Section>
+          </>
         )}
 
         {msg && (

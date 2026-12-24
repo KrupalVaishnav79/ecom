@@ -180,6 +180,33 @@ router.get("/public/banners", async (req, res) => {
     res.status(200).json([]);
   }
 });
+router.get("/public/hero", async (req, res) => {
+  try {
+    res.status(200).json({
+      hero_backdrop_text: await getSetting("hero_backdrop_text", "PRIMEX"),
+      hero_kicker: await getSetting("hero_kicker", "( PRECISION HARDWARE )"),
+      hero_headline: await getSetting("hero_headline", "INSTRUMENTS FOR THE LONG GAME"),
+      hero_cta_text: await getSetting("hero_cta_text", "SHOP THE LINEUP"),
+      hero_cta_link: await getSetting("hero_cta_link", "/category/all"),
+      hero_secondary_text: await getSetting("hero_secondary_text", "[ BUILD A LOADOUT ]"),
+      hero_badge_left: await getSetting("hero_badge_left", "(EST. 2019) · PRIMEX INSTRUMENTS"),
+      hero_badge_right: await getSetting("hero_badge_right", "(SEASON 03 · INDIA)"),
+      hero_image: await getSetting("hero_image", ""),
+    });
+  } catch {
+    res.status(200).json({
+      hero_backdrop_text: "PRIMEX",
+      hero_kicker: "( PRECISION HARDWARE )",
+      hero_headline: "INSTRUMENTS FOR THE LONG GAME",
+      hero_cta_text: "SHOP THE LINEUP",
+      hero_cta_link: "/category/all",
+      hero_secondary_text: "[ BUILD A LOADOUT ]",
+      hero_badge_left: "(EST. 2019) · PRIMEX INSTRUMENTS",
+      hero_badge_right: "(SEASON 03 · INDIA)",
+      hero_image: "",
+    });
+  }
+});
 router.get("/public/gst-rates", async (req, res) => {
   try {
     const rates = await getSetting("gst_rates", JSON.stringify([

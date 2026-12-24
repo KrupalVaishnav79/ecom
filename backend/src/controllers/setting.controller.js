@@ -43,6 +43,15 @@ export async function getSettings(req, res) {
       notify_whatsapp_apikey: (await getSetting("notify_whatsapp_apikey", "")) ? "••••••••" : "",
       notify_email_enabled: await getSetting("notify_email_enabled", "false"),
       notify_email_to: await getSetting("notify_email_to", ""),
+      hero_backdrop_text: await getSetting("hero_backdrop_text", "PRIMEX"),
+      hero_kicker: await getSetting("hero_kicker", "( PRECISION HARDWARE )"),
+      hero_headline: await getSetting("hero_headline", "INSTRUMENTS FOR THE LONG GAME"),
+      hero_cta_text: await getSetting("hero_cta_text", "SHOP THE LINEUP"),
+      hero_cta_link: await getSetting("hero_cta_link", "/category/all"),
+      hero_secondary_text: await getSetting("hero_secondary_text", "[ BUILD A LOADOUT ]"),
+      hero_badge_left: await getSetting("hero_badge_left", "(EST. 2019) · PRIMEX INSTRUMENTS"),
+      hero_badge_right: await getSetting("hero_badge_right", "(SEASON 03 · INDIA)"),
+      hero_image: await getSetting("hero_image", ""),
     });
   } catch (error) {
     res.status(500).json({ error: "Failed to fetch settings" });
@@ -62,6 +71,8 @@ export async function updateSettings(req, res) {
       notify_telegram_enabled, notify_telegram_token, notify_telegram_chat,
       notify_whatsapp_enabled, notify_whatsapp_phone, notify_whatsapp_apikey,
       notify_email_enabled, notify_email_to,
+      hero_backdrop_text, hero_kicker, hero_headline, hero_cta_text, hero_cta_link,
+      hero_secondary_text, hero_badge_left, hero_badge_right, hero_image,
     } = req.body;
 
     const set = async (key, val, masked = "••••••••") => {
@@ -112,6 +123,15 @@ export async function updateSettings(req, res) {
     await set("notify_whatsapp_apikey", notify_whatsapp_apikey);
     await set("notify_email_enabled", notify_email_enabled, "");
     await set("notify_email_to", notify_email_to, "");
+    await set("hero_backdrop_text", hero_backdrop_text, "");
+    await set("hero_kicker", hero_kicker, "");
+    await set("hero_headline", hero_headline, "");
+    await set("hero_cta_text", hero_cta_text, "");
+    await set("hero_cta_link", hero_cta_link, "");
+    await set("hero_secondary_text", hero_secondary_text, "");
+    await set("hero_badge_left", hero_badge_left, "");
+    await set("hero_badge_right", hero_badge_right, "");
+    await set("hero_image", hero_image, "");
 
     res.status(200).json({ message: "Settings updated" });
   } catch (error) {

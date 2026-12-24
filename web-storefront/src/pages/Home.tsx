@@ -98,6 +98,17 @@ export default function Home() {
   const [visibleCount, setVisibleCount] = useState(8);
   const [banners, setBanners] = useState<string[]>([]);
   const [bannerIdx, setBannerIdx] = useState(0);
+  const [hero, setHero] = useState({
+    hero_backdrop_text: 'PRIMEX',
+    hero_kicker: '( PRECISION HARDWARE )',
+    hero_headline: 'INSTRUMENTS FOR THE LONG GAME',
+    hero_cta_text: 'SHOP THE LINEUP',
+    hero_cta_link: '',
+    hero_secondary_text: '[ BUILD A LOADOUT ]',
+    hero_badge_left: '(EST. 2019) · PRIMEX INSTRUMENTS',
+    hero_badge_right: '(SEASON 03 · INDIA)',
+    hero_image: '',
+  });
   const [selectedLoadout, setSelectedLoadout] = useState<Record<string, number>>({
     GPU: 0,
     Processor: 0,
@@ -116,6 +127,11 @@ export default function Home() {
   useEffect(() => {
     api.get('/settings/public/banners').then((r) => {
       if (Array.isArray(r.data) && r.data.length > 0) setBanners(r.data);
+    }).catch(() => {});
+    api.get('/settings/public/hero').then((r) => {
+      if (r.data && typeof r.data === 'object') {
+        setHero((prev) => ({ ...prev, ...r.data }));
+      }
     }).catch(() => {});
   }, []);
 
@@ -206,9 +222,9 @@ export default function Home() {
         >
           {/* Top HUD Metadata Bar */}
           <div className="flex items-center justify-between border-b border-[#2a2b2f]/80 px-5 sm:px-8 py-4 font-mono-hud text-[10px] sm:text-[11px] text-[#9b978e]">
-            <span>(EST. 2019) · PRIMEX INSTRUMENTS</span>
+            <span>{hero.hero_badge_left || '(EST. 2019) · PRIMEX INSTRUMENTS'}</span>
             <div className="flex items-center gap-4">
-              <span className="hidden sm:inline">(SEASON 03 · INDIA)</span>
+              <span className="hidden sm:inline">{hero.hero_badge_right || '(SEASON 03 · INDIA)'}</span>
               <span className="text-[#ece8df]">X 0000 / Y 0000</span>
             </div>
           </div>
@@ -219,14 +235,14 @@ export default function Home() {
               className="pointer-events-none select-none absolute top-6 sm:top-4 inset-x-0 font-display text-[22vw] sm:text-[18vw] lg:text-[230px] font-extrabold leading-none tracking-tighter text-[#ece8df]/[0.07] uppercase text-center"
               aria-hidden="true"
             >
-              PRIMEX
+              {hero.hero_backdrop_text || 'PRIMEX'}
             </div>
 
             {/* Floating Studio-Lit Hardware Centerpiece */}
             <div className="relative z-10 w-full max-w-2xl mx-auto mb-4">
               <img
-                src="/images/hero-rig.jpg"
-                alt="PrimeX Custom Precision Rig"
+                src={hero.hero_image ? getImageUrl(hero.hero_image) : '/images/hero-rig.jpg'}
+                alt={hero.hero_headline || 'PrimeX Custom Precision Rig'}
                 className="w-full h-56 sm:h-72 lg:h-80 object-contain drop-shadow-[0_30px_70px_rgba(255,79,31,0.3)] rounded-2xl"
               />
             </div>
@@ -248,22 +264,24 @@ export default function Home() {
 
               {/* Bottom Center: Main Headline + CTAs */}
               <div className="lg:col-span-6 flex flex-col items-center text-center">
-                <div className="font-mono-hud text-[11px] text-[#9b978e] mb-2">( PRECISION HARDWARE )</div>
+                <div className="font-mono-hud text-[11px] text-[#9b978e] mb-2">
+                  {hero.hero_kicker || '( PRECISION HARDWARE )'}
+                </div>
                 <h1 className="font-display text-3xl sm:text-5xl lg:text-[52px] font-extrabold uppercase leading-[0.95] tracking-tight text-[#ece8df]">
-                  INSTRUMENTS FOR THE LONG GAME
+                  {hero.hero_headline || 'INSTRUMENTS FOR THE LONG GAME'}
                 </h1>
                 <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                   <Link
-                    to={`/category/all?condition=${condition}`}
+                    to={hero.hero_cta_link || `/category/all?condition=${condition}`}
                     className="inline-flex items-center gap-2 rounded-full bg-[#ff4f1f] px-7 py-3.5 font-mono-hud text-xs font-bold text-[#0a0a0b] hover:brightness-110 transition shadow-[var(--shadow-glow)]"
                   >
-                    SHOP THE LINEUP <ArrowRight className="h-4 w-4" />
+                    {hero.hero_cta_text || 'SHOP THE LINEUP'} <ArrowRight className="h-4 w-4" />
                   </Link>
                   <a
                     href="#loadout-builder"
                     className="inline-flex items-center gap-2 rounded-full border border-[#3d3e43] bg-[#131315]/85 px-6 py-3.5 font-mono-hud text-xs text-[#ece8df] hover:border-[#ff4f1f] hover:text-[#ff4f1f] transition"
                   >
-                    [ BUILD A LOADOUT ]
+                    {hero.hero_secondary_text || '[ BUILD A LOADOUT ]'}
                   </a>
                 </div>
               </div>
